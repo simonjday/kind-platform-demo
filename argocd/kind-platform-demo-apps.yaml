@@ -1,0 +1,39 @@
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: kind-platform-demo
+  namespace: argocd
+spec:
+  generators:
+    - list:
+        elements:
+          - env: dev
+            namespace: kind-platform-dev
+          - env: staging
+            namespace: kind-platform-staging
+          - env: prod
+            namespace: kind-platform-prod
+  template:
+    metadata:
+      name: kind-platform-demo-{{ env }}
+      annotations:
+        kargo.akuity.io/authorized-stage: "{{ env }}"
+    spec:
+      project: default
+      source:
+        repoURL: https://github.com/YOUR_GITHUB_ORG/kind-platform-demo.git
+        targetRevision: main
+        path: kind-platform-demo
+        helm:
+          releaseName: kind-platform-demo
+          valuesFiles:
+            - values-{{ env }}.yaml
+      destination:
+        server: https://kubernetes.default.svc
+        namespace: kind-platform-{{ env }}
+      syncPolicy:
+        automated:
+          prune: true
+          selfHeal: true
+        syncOptions:
+          - CreateNamespace=true
